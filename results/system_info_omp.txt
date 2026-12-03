@@ -1,0 +1,15 @@
+Date:          Thu 03 Dec 2026 01:25:45 PM PKT
+Host:          Amna-Thinkpad-E15
+OS:            Ubuntu 24.04.5 LTS
+CPU:           12th Gen Intel(R) Core(TM) i5-1235U
+Logical CPUs:  12
+Memory:        15Gi
+Compiler:      g++ (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0
+Flags:         -O2 -std=c++17 -fopenmp
+OMP_PROC_BIND: close
+OMP_PLACES:    cores
+Sizes:         512 1024 2048
+Threads:       1 2 4 6 8 10 12
+Variants:      v1 v2
+Runs:          3 per setting (median used)
+Order:         runs interleaved (run -> size -> variant -> threads)
