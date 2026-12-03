@@ -1,0 +1,10 @@
+Date:      Thu 03 Dec 2026 12:32:44 PM PKT
+Host:      Amna-Thinkpad-E15
+OS:        Ubuntu 24.04.5 LTS
+CPU:       12th Gen Intel(R) Core(TM) i5-1235U
+Cores:     12 logical
+Memory:    15Gi
+Compiler:  g++ (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0
+Flags:     -O2 -std=c++17
+Sizes:     512 1024 2048
+Runs:      5 per size (median used as T_seq)
