@@ -10,8 +10,12 @@ Course: CS426 – Parallel and Distributed Computing
 
 ```
 src/sequential/main.cpp      sequential baseline (reference for correctness and timing)
+src/openmp/main.cpp          Phase 2: OpenMP solver, variants v1 (basic) and v2 (fused)
 benchmarks/benchmark.sh      runs the baseline benchmark, writes results/baseline_results.csv
 benchmarks/analyze.py        median times (T_seq), summary CSV and plot
+benchmarks/benchmark_omp.sh  OpenMP strong-scaling benchmark, writes results/omp_results.csv
+benchmarks/compare_omp.py    correctness vs sequential, speedup, efficiency, plots
+tests/quick_check.sh         fast sequential vs OpenMP correctness check
 results/                     current benchmark results
 results/phase1_sine/         original Phase 1 results (sine test, kept for the record)
 tests/correctness.md         test problem and acceptance criteria
@@ -85,11 +89,44 @@ Outputs: `results/baseline_results.csv`, `results/baseline_summary.csv`,
 The median time of each size is the baseline `T_seq` used for speedup
 `S(p) = T_seq / T_p` and efficiency `E(p) = S(p) / p`.
 
+## Phase 2: OpenMP
+
+Build:
+
+```
+g++ -O2 -std=c++17 -fopenmp -Wall -Wextra -pedantic src/openmp/main.cpp -o cg_omp
+```
+
+Run:
+
+```
+./cg_omp --variant v1 --threads 4 1024        # basic: one parallel for per kernel
+./cg_omp --variant v2 --threads 4 1024        # fused: one parallel region per solve
+./cg_omp --csv --variant v2 --threads 8 2048  # one CSV row
+```
+
+| Variant | Design |
+|---------|--------|
+| v1 basic | `#pragma omp parallel for schedule(static)` on every kernel, `reduction(+)` for dot products. 5 parallel regions per CG iteration. |
+| v2 fused | One parallel region around the whole CG loop. Stencil fused with p.q, x/r update fused with r.r. Per-thread partial sums padded to 64 bytes (no false sharing), summed in fixed order (deterministic). 3 barriers per iteration. |
+
+Test and benchmark (from the project root, sequential baseline must exist):
+
+```
+./tests/quick_check.sh                 # ~10 s, PASS/FAIL vs sequential
+./benchmarks/benchmark_omp.sh          # full run: 3 sizes x 2 variants x 7 thread counts x 3 runs
+python3 benchmarks/compare_omp.py      # correctness table, speedup, efficiency, plots
+```
+
+Thread pinning defaults to `OMP_PROC_BIND=close`, `OMP_PLACES=cores`.
+Settings can be changed with environment variables, e.g.
+`SIZES="1024" THREADS="1 2 4" RUNS=5 ./benchmarks/benchmark_omp.sh`.
+
 ## Planned parallel versions
 
 | Phase | Version |
 |-------|---------|
-| 2 | OpenMP (basic + fused-region variant) |
+| 2 | OpenMP (basic + fused-region variant) — done |
 | 3 | MPI 1D row decomposition, CUDA (Google Colab) |
 | Optional | Hybrid MPI + OpenMP, MPI 2D |
 
