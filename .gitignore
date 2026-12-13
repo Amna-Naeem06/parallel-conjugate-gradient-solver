@@ -71,3 +71,6 @@ Testing/
 /cg_solver
 /cg_solver*
 !/cg_solver*.cpp
+/cg_omp
+/cg_mpi
+/cg_hybrid

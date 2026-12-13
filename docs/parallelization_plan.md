@@ -25,16 +25,22 @@ Baseline `T_seq` = median of 5 runs of the **sequential program**
 (not the OpenMP program with 1 thread). Both are reported; the difference
 is the OpenMP overhead.
 
-## 3. Scope and Priority
+## 3. Scope and Priority (updated for Phase 3)
 
-The guidelines require at least two paradigms. Priority:
+The guidelines require at least two paradigms and allow a substantial hybrid
+to replace a pure paradigm. Final scope:
 
 | Phase | Version | Status |
 |-------|---------|--------|
-| 2 | OpenMP v1 (basic) and v2 (fused regions) | Required |
-| 3 | MPI 1D row decomposition | Required (second paradigm) |
-| 3 | CUDA on Google Colab | Planned |
-| Optional | Hybrid MPI + OpenMP, MPI 2D | Only if time allows |
+| 2 | OpenMP v1 (basic) and v2 (fused regions) | Done |
+| 3 | MPI 1D row decomposition, standard CG and single-reduction CG | Done |
+| 3 | Hybrid MPI + OpenMP (same source, `-fopenmp` build) | Done |
+| Optional | CUDA on Google Colab, MPI 2D decomposition | Not in scope |
+
+Reason for dropping CUDA from the required scope: the team laptop has no
+NVIDIA GPU, Colab sessions are time-limited and not reproducible for the
+timing campaign, and the hybrid MPI + OpenMP version gives a second,
+fully measurable multi-level design.
 
 ## 4. OpenMP Implementation (Phase 2)
 
@@ -70,22 +76,31 @@ The guidelines require at least two paradigms. Priority:
 - **Turbo / thermal throttling** on a laptop adds timing noise (handled with
   medians).
 
-## 5. MPI 1D Implementation (Phase 3)
+## 5. MPI and Hybrid Implementation (Phase 3, `src/mpi/main.cpp`)
 
-- Horizontal strips of about N/P rows per rank; when N is not divisible by P
-  the first `N mod P` ranks get one extra row.
-- The ghost rows of the padded layout hold the neighbour's boundary row
-  (halo). Halo exchange with `MPI_Isend` / `MPI_Irecv` (or `MPI_Sendrecv`)
-  before every stencil.
-- `MPI_Allreduce` for each dot product.
-- Each rank generates its own part of `u_exact` from the global index
-  (hash-based generator, no broadcast needed).
-- Extension: pipelined / Chronopoulos–Gear CG, which merges the two
-  reductions into one `MPI_Allreduce` per iteration, measured against standard CG.
-- Note: on one laptop MPI ranks share memory; distributed runs on lab
-  machines if available.
+- 1D row strips: about N/P rows per rank; the first `N mod P` ranks get one
+  extra row. Local array = (rows + 2) x (N + 2): one halo row above and below,
+  zero ghost columns.
+- Halo exchange: `MPI_Irecv` / `MPI_Isend` of one row (N doubles) to each
+  neighbour, overlapped with the interior rows of the stencil; boundary rows
+  are computed after `MPI_Waitall`. Top and bottom ranks use `MPI_PROC_NULL`,
+  so their outer ghost row keeps the Dirichlet value 0.
+- Reductions: `MPI_Allreduce`.
+  - `--variant std`: standard CG, 2 Allreduce of 1 double per iteration.
+  - `--variant sr`: single-reduction CG (Chronopoulos–Gear), r.r and w.r in
+    ONE Allreduce of 2 doubles per iteration; needs two extra vectors (s, w)
+    and more memory traffic per iteration (communication vs memory trade-off).
+- Each rank generates its own rows of `u_exact` from the global index
+  (hash-based generator, no broadcast).
+- Hybrid: the same file compiled with `-fopenmp`; loops inside each rank use
+  `#pragma omp parallel for` with reductions; only the master thread calls MPI
+  (`MPI_THREAD_FUNNELED`). Launch: `mpirun --map-by slot:PE=T`.
+- Instrumentation: `comm_s` = time the slowest rank waited in halo exchange
+  and Allreduce, to separate communication from computation.
+- Note: on one laptop MPI ranks communicate through shared memory, not a
+  network, so communication costs are a lower bound for a real cluster.
 
-## 6. CUDA Implementation (Phase 3, Google Colab)
+## 6. CUDA Implementation (optional, not implemented)
 
 - One GPU thread per interior grid point, 2D thread blocks.
 - Kernels: stencil, vector updates, dot product.
