@@ -6,6 +6,32 @@ boundaries, five-point finite-difference stencil).
 
 Course: CS426 – Parallel and Distributed Computing
 
+## Quick start (final submission)
+
+```
+sudo apt install build-essential openmpi-bin libopenmpi-dev python3-matplotlib
+git clone https://github.com/Amna-Naeem06/parallel-conjugate-gradient-solver
+cd parallel-conjugate-gradient-solver
+git checkout v4.0-final
+./demo.sh 1024        # live demo: sequential vs OpenMP vs MPI vs hybrid, measured speedup (~30 s)
+```
+
+`./demo.sh` builds all four versions, runs them on the same grid in one session
+and prints time, iterations, error, a PASS/FAIL check against the sequential
+answer and the measured speedup. Options: `./demo.sh 2048`, `PIN=1` (pin the
+sequential run to one core), `THREADS=4 PROCS=4 HYBRID=2x2` (configurations).
+
+Final report: `docs/PDC_Final_Report.pdf`. Releases: `v1.0-phase1`, `v2.0-phase2`,
+`v3.0-phase3`, `v4.0-final` (see `docs/phase-0-scope.md`).
+
+Reproduce all experiments (about 1.5 hours in total):
+
+```
+./benchmarks/benchmark.sh      && python3 benchmarks/analyze.py         # sequential baseline
+./benchmarks/benchmark_omp.sh  && python3 benchmarks/compare_omp.py     # OpenMP strong scaling
+./benchmarks/benchmark_phase3.sh && python3 benchmarks/compare_phase3.py  # MPI, hybrid, weak scaling
+```
+
 ## Repository layout
 
 ```

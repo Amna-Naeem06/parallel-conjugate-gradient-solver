@@ -1,0 +1,21 @@
+Building all versions...
+
+Machine : 12th Gen Intel(R) Core(TM) i5-1235U
+Grid    : 1024 x 1024  (1048576 unknowns), random field seed 42, tolerance 1e-8
+Date    : Mon 14 Dec 2026 10:29:42 AM PKT
+
+[1/4] Sequential baseline ...
+[2/4] OpenMP v2, 4 threads ...
+[3/4] MPI std, 4 processes ...
+[4/4] Hybrid MPI+OpenMP, 2 processes x 2 threads ...
+
+==============================================================================================
+Version                Config           Time (s)     Iter     Rel. error    Speedup   vs seq
+----------------------------------------------------------------------------------------------
+Sequential baseline    1 core             10.579     1383   1.015067e-04      1.00x   PASS
+OpenMP v2 (fused)      4 threads           4.656     1383   1.015067e-04      2.27x   PASS
+MPI std                4 procs             4.749     1383   1.015067e-04      2.23x   PASS
+Hybrid MPI+OpenMP      2x2                 4.870     1383   1.015067e-04      2.17x   PASS
+==============================================================================================
+Speedup = T_sequential / T_version, measured now on this machine.
+vs seq  = PASS when iterations match within 2 and |error difference| < 1e-6.
